@@ -287,11 +287,21 @@ def benchmark_flashattn_varlen(
             vo_grad = torch.randn_like(q, dtype=torch.bfloat16)
             if q.dtype == torch.float8_e4m3fn:
                 vo_grad = vo_grad.to(torch.float8_e4m3fn)
-            fn = cudnn_spda_bwd_setup(q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2), o.transpose(1, 2), vo_grad.transpose(1, 2), lse.transpose(1, 2), causal=True, window_size_left=-1)
+            fn = cudnn_spda_bwd_setup(
+                q.transpose(1, 2),
+                k.transpose(1, 2),
+                v.transpose(1, 2),
+                o.transpose(1, 2),
+                vo_grad.transpose(1, 2),
+                lse.transpose(1, 2),
+                causal=True,
+                window_size_left=-1,
+            )
         else:
-            o = func()
-            vo_grad = torch.randn_like(q, dtype=torch.bfloat16)
-            if q.dtype == torch.float8_e4m3fn:
+            out = func()
+            o = out[0] if isinstance(out, tuple) else out
+            vo_grad = torch.randn_like(o, dtype=torch.bfloat16)
+            if o.dtype == torch.float8_e4m3fn:
                 vo_grad = vo_grad.to(torch.float8_e4m3fn)
             fn = lambda: o.backward(vo_grad, retain_graph=True)
     else:
